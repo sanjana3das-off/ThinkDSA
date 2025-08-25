@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'DSA智導 - DSA Wisdom Guide',
+  title: 'ThinkDSA',
   description: 'An AI-powered learning assistant for Data Structures and Algorithms.',
 };
 
