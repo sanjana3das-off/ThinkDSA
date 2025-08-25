@@ -3,6 +3,7 @@
 import { generateHints, GenerateHintsInput } from '@/ai/flows/generate-hints';
 import { evaluateCode, EvaluateCodeInput } from '@/ai/flows/evaluate-code';
 import { suggestNextStep, SuggestNextStepInput } from '@/ai/flows/suggest-next-step';
+import { generateDiagram } from '@/ai/flows/generate-diagram';
 
 export async function getHintAction(input: GenerateHintsInput) {
   try {
@@ -37,5 +38,18 @@ export async function getSuggestionAction(input: SuggestNextStepInput) {
   } catch (error) {
     console.error('Error in getSuggestionAction:', error);
     return { error: 'Failed to get a suggestion. Please try again.' };
+  }
+}
+
+export async function generateDiagramAction(problemStatement: string) {
+  if (!problemStatement) {
+    return { error: 'Please provide a problem statement first.' };
+  }
+  try {
+    const { diagram } = await generateDiagram({ problemStatement });
+    return { diagram };
+  } catch (error) {
+    console.error('Error in generateDiagramAction:', error);
+    return { error: 'Failed to generate the diagram. Please try again.' };
   }
 }

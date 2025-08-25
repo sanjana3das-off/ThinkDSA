@@ -136,7 +136,7 @@ export function CodeEditor() {
 
   return (
     <Card className="w-full flex flex-col shadow-2xl bg-card/80 backdrop-blur-sm border-primary/20 overflow-hidden">
-      <CardHeader className="flex-shrink-0 flex-row items-center justify-between">
+      <CardHeader className="flex-shrink-0 flex-row items-center justify-between p-4">
         <CardTitle>Code Your Solution</CardTitle>
         <Select onValueChange={handleLanguageChange} defaultValue={language} disabled={isPending}>
             <SelectTrigger className="w-[120px]">
