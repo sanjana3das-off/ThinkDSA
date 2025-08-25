@@ -32,14 +32,11 @@ export function ChatInterface() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const scrollArea = scrollAreaRef.current;
-    if (scrollArea) {
-      setTimeout(() => {
-        scrollArea.scrollTo({
-          top: scrollArea.scrollHeight,
-          behavior: 'smooth',
-        });
-      }, 100);
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTo({
+        top: scrollAreaRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
     }
   }, [messages]);
 
@@ -90,7 +87,7 @@ export function ChatInterface() {
   return (
     <Card className="w-full flex-1 flex flex-col shadow-2xl bg-card/80 backdrop-blur-sm border-primary/20">
       <CardContent className="flex-1 flex flex-col p-2 sm:p-4 md:p-6 h-0">
-        <ScrollArea className="flex-1 pr-4 -mr-4 mb-4" ref={scrollAreaRef}>
+        <ScrollArea className="flex-1 mb-4" ref={scrollAreaRef}>
           <div className="space-y-6 p-4">
             {messages.map((message) => (
               <ChatMessage key={message.id} role={message.role} content={message.content} />
