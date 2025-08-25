@@ -4,10 +4,10 @@ import { generateHints, GenerateHintsInput } from '@/ai/flows/generate-hints';
 
 export async function getHintAction(input: GenerateHintsInput) {
   try {
-    const { hint } = await generateHints(input);
-    return { hint };
+    const { response } = await generateHints(input);
+    return { response };
   } catch (error) {
     console.error('Error in getHintAction:', error);
-    return { error: 'Failed to generate a hint. Please try again.' };
+    return { error: 'Failed to generate a response. Please try again.' };
   }
 }

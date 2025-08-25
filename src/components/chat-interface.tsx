@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect, useTransition } from 'react';
-import { Send, Loader2, Wand2 } from 'lucide-react';
+import { Send, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { getHintAction } from '@/app/actions';
-import type { GenerateHintsInput } from '@/ai/flows/generate-hints';
 import { ChatMessage, type MessageRole } from '@/components/chat-message';
 
 type Message = {
@@ -16,11 +15,10 @@ type Message = {
   content: React.ReactNode;
 };
 
-const HINT_LEVELS: GenerateHintsInput['hintLevel'][] = ['conceptual', 'approach', 'logic'];
-const HINT_LABELS: Record<GenerateHintsInput['hintLevel'], string> = {
-  conceptual: 'Conceptual Hint',
-  approach: 'Approach Hint',
-  logic: 'Logic Outline',
+// This is for the AI flow, which expects a simplified version of the message history
+type ConversationEntry = {
+  role: 'user' | 'assistant';
+  content: string;
 };
 
 export function ChatInterface() {
@@ -30,7 +28,6 @@ export function ChatInterface() {
   const [input, setInput] = useState('');
   const [problemStatement, setProblemStatement] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [requestedHints, setRequestedHints] = useState<Set<GenerateHintsInput['hintLevel']>>(new Set());
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -46,43 +43,48 @@ export function ChatInterface() {
     }
   }, [messages]);
 
-  const handleNewProblemSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!input.trim() || isPending) return;
 
-    const newProblem = input.trim();
-    setProblemStatement(newProblem);
-    setMessages([
-      ...messages,
-      { id: Date.now(), role: 'user', content: newProblem },
-      { id: Date.now() + 1, role: 'system', content: "New problem received. Select a hint to get started." },
-    ]);
+    const userInput = input.trim();
     setInput('');
-    setRequestedHints(new Set());
-  };
 
-  const handleHintRequest = (level: GenerateHintsInput['hintLevel']) => {
-    if (!problemStatement || isPending) return;
-
+    if (!problemStatement) {
+      setProblemStatement(userInput);
+      setMessages([
+        { id: Date.now(), role: 'user', content: userInput },
+        { id: Date.now() + 1, role: 'assistant', content: "Great! What's your first question about this problem?" },
+      ]);
+      return;
+    }
+    
     const newMessages: Message[] = [
-        ...messages,
-        { id: Date.now(), role: 'system', content: `Requesting: ${HINT_LABELS[level]}` },
-        { id: Date.now() + 1, role: 'assistant', content: <Loader2 className="animate-spin text-primary" /> },
+      ...messages,
+      { id: Date.now(), role: 'user', content: userInput },
+      { id: Date.now() + 1, role: 'assistant', content: <Loader2 className="animate-spin text-primary" /> },
     ];
     setMessages(newMessages);
 
     startTransition(async () => {
-      const result = await getHintAction({ problemStatement, hintLevel: level });
+      const conversation: ConversationEntry[] = messages
+        .filter(msg => (msg.role === 'user' || msg.role === 'assistant') && typeof msg.content === 'string')
+        .map(msg => ({
+          role: msg.role as 'user' | 'assistant',
+          content: msg.content as string,
+      }));
+      // Add the current user input to the conversation for the action
+      conversation.push({ role: 'user', content: userInput });
+
+      const result = await getHintAction({ problemStatement, conversation });
       
-      const content = result.error ? `Error: ${result.error}` : result.hint;
+      const content = result.error ? `Error: ${result.error}` : result.response;
       setMessages(prev => {
         const updatedMessages = [...prev];
         updatedMessages[updatedMessages.length - 1] = { ...updatedMessages[updatedMessages.length - 1], content };
         return updatedMessages;
       });
     });
-
-    setRequestedHints(prev => new Set(prev).add(level));
   };
   
   return (
@@ -97,28 +99,11 @@ export function ChatInterface() {
         </ScrollArea>
 
         <div className="mt-auto pt-4 border-t border-border">
-          {problemStatement && (
-            <div className="flex flex-wrap gap-2 mb-4 justify-center animate-in fade-in duration-500">
-              {HINT_LEVELS.map(level => (
-                <Button 
-                  key={level} 
-                  variant="outline"
-                  size="sm"
-                  className="bg-background hover:bg-accent/20 border-accent/50 text-accent-foreground"
-                  onClick={() => handleHintRequest(level)}
-                  disabled={isPending || requestedHints.has(level)}
-                >
-                  <Wand2 className="mr-2 h-4 w-4" />
-                  {HINT_LABELS[level]} {requestedHints.has(level) && '✓'}
-                </Button>
-              ))}
-            </div>
-          )}
-          <form onSubmit={handleNewProblemSubmit} className="flex gap-2">
+          <form onSubmit={handleSubmit} className="flex gap-2">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Enter your DSA problem here..."
+              placeholder={problemStatement ? "Ask a follow-up question..." : "Enter your DSA problem here..."}
               className="flex-1 bg-background/80 focus:ring-accent"
               disabled={isPending}
             />

@@ -1,8 +1,8 @@
 'use server';
 /**
- * @fileOverview A progressive hint generation AI agent for DSA problems.
+ * @fileOverview A conversational AI agent for DSA problems.
  *
- * - generateHints - A function that generates progressive hints for a given DSA problem.
+ * - generateHints - A function that generates responses for a given DSA problem and conversation history.
  * - GenerateHintsInput - The input type for the generateHints function.
  * - GenerateHintsOutput - The return type for the generateHints function.
  */
@@ -12,16 +12,15 @@ import {z} from 'genkit';
 
 const GenerateHintsInputSchema = z.object({
   problemStatement: z.string().describe('The DSA problem statement.'),
-  hintLevel: z
-    .enum(['conceptual', 'approach', 'logic'])
-    .describe(
-      'The level of hint to provide: conceptual, approach, or logic.'
-    ),
+  conversation: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string(),
+  })).describe('The conversation history so far.')
 });
 export type GenerateHintsInput = z.infer<typeof GenerateHintsInputSchema>;
 
 const GenerateHintsOutputSchema = z.object({
-  hint: z.string().describe('The generated hint for the DSA problem.'),
+  response: z.string().describe('The generated response from the assistant.'),
 });
 export type GenerateHintsOutput = z.infer<typeof GenerateHintsOutputSchema>;
 
@@ -35,19 +34,16 @@ const prompt = ai.definePrompt({
   name: 'generateHintsPrompt',
   input: {schema: GenerateHintsInputSchema},
   output: {schema: GenerateHintsOutputSchema},
-  prompt: `You are a DSA learning assistant chatbot. You will provide hints to students based on their requested hint level for a given problem.
+  prompt: `You are a DSA learning assistant chatbot. Your goal is to guide students to a solution without giving it away.
+Analyze the user's problem statement and their follow-up questions to provide helpful, progressive hints.
 
 Problem Statement: {{{problemStatement}}}
 
-Hint Level: {{{hintLevel}}}
-
-Instructions:
-- If the hint level is "conceptual", provide conceptual guidance related to the problem.
-- If the hint level is "approach", suggest approach strategies for solving the problem.
-- If the hint level is "logic", outline the logic for solving the problem without providing actual code.
-- Encourage students to think critically and avoid giving away the full solution. Do not provide complete code solutions.
-
-Hint:`,
+Conversation History:
+{{#each conversation}}
+{{role}}: {{{content}}}
+{{/each}}
+assistant:`,
 });
 
 const generateHintsFlow = ai.defineFlow(
@@ -58,6 +54,6 @@ const generateHintsFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    return { response: output!.response };
   }
 );
