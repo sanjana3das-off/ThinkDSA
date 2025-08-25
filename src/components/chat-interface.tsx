@@ -41,6 +41,19 @@ export function ChatInterface() {
     }
   }, [messages]);
 
+  const callGetHintAction = (ps: string, conv: ConversationEntry[]) => {
+    startTransition(async () => {
+      const result = await getHintAction({ problemStatement: ps, conversation: conv });
+      
+      const content = result.error ? `Error: ${result.error}` : result.response;
+      setMessages(prev => {
+        const updatedMessages = [...prev];
+        updatedMessages[updatedMessages.length - 1] = { ...updatedMessages[updatedMessages.length - 1], content };
+        return updatedMessages;
+      });
+    });
+  }
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!input.trim() || isPending) return;
@@ -50,10 +63,12 @@ export function ChatInterface() {
 
     if (!problemStatement) {
       setProblemStatement(userInput);
-      setMessages([
+      const newMessages: Message[] = [
         { id: Date.now(), role: 'user', content: userInput },
-        { id: Date.now() + 1, role: 'assistant', content: "Great! What's your first question about this problem?" },
-      ]);
+        { id: Date.now() + 1, role: 'assistant', content: <Loader2 className="animate-spin text-primary" /> },
+      ];
+      setMessages(newMessages);
+      callGetHintAction(userInput, []);
       return;
     }
     
@@ -64,25 +79,16 @@ export function ChatInterface() {
     ];
     setMessages(newMessages);
 
-    startTransition(async () => {
-      const conversation: ConversationEntry[] = messages
+    const conversation: ConversationEntry[] = messages
         .filter(msg => (msg.role === 'user' || msg.role === 'assistant') && typeof msg.content === 'string')
         .map(msg => ({
           role: msg.role as 'user' | 'assistant',
           content: msg.content as string,
       }));
       // Add the current user input to the conversation for the action
-      conversation.push({ role: 'user', content: userInput });
+    conversation.push({ role: 'user', content: userInput });
 
-      const result = await getHintAction({ problemStatement, conversation });
-      
-      const content = result.error ? `Error: ${result.error}` : result.response;
-      setMessages(prev => {
-        const updatedMessages = [...prev];
-        updatedMessages[updatedMessages.length - 1] = { ...updatedMessages[updatedMessages.length - 1], content };
-        return updatedMessages;
-      });
-    });
+    callGetHintAction(problemStatement, conversation);
   };
   
   return (
