@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from 'react';
-import { Loader2, Play, AlertTriangle, CheckCircle, Info, RefreshCw } from 'lucide-react';
+import { Loader2, Play, AlertTriangle, CheckCircle, Info, RefreshCw, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { evaluateCodeAction } from '@/app/actions';
+import { getSuggestionAction, evaluateCodeAction } from '@/app/actions';
 import { useProblemStatement } from '@/hooks/use-problem-statement';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -29,7 +29,8 @@ type EvaluationResult = {
 export function CodeEditor() {
   const [code, setCode] = useState(defaultJavaCode);
   const [result, setResult] = useState<EvaluationResult>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isEvaluating, startEvaluationTransition] = useTransition();
+  const [isSuggesting, startSuggestionTransition] = useTransition();
   const { problemStatement } = useProblemStatement();
   const { toast } = useToast();
 
@@ -44,7 +45,7 @@ export function CodeEditor() {
     }
 
     setResult(null);
-    startTransition(async () => {
+    startEvaluationTransition(async () => {
       const { result: evalResult, error } = await evaluateCodeAction({
         problemStatement,
         javaCode: code,
@@ -63,10 +64,43 @@ export function CodeEditor() {
     });
   };
 
+  const handleGetSuggestion = () => {
+    if (!problemStatement) {
+      toast({
+        variant: 'destructive',
+        title: 'Missing Problem Statement',
+        description:
+          'Please enter a problem statement in the chat window first.',
+      });
+      return;
+    }
+    startSuggestionTransition(async () => {
+      const { suggestion, error } = await getSuggestionAction({
+        problemStatement,
+        javaCode: code,
+      });
+
+      if (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Suggestion Error',
+          description: error,
+        });
+      } else if (suggestion) {
+        toast({
+          title: '💡 Suggestion',
+          description: suggestion,
+        });
+      }
+    });
+  };
+
   const handleReset = () => {
     setCode(defaultJavaCode);
     setResult(null);
   };
+  
+  const isPending = isEvaluating || isSuggesting;
 
   return (
     <Card className="w-full flex flex-col shadow-2xl bg-card/80 backdrop-blur-sm border-primary/20 overflow-hidden">
@@ -83,9 +117,13 @@ export function CodeEditor() {
               disabled={isPending}
             />
             <div className="mt-4 flex justify-end gap-2">
-                <Button onClick={handleReset} variant="secondary" disabled={isPending}><RefreshCw />Reset</Button>
+                <Button onClick={handleReset} variant="outline" disabled={isPending}><RefreshCw />Reset</Button>
+                <Button onClick={handleGetSuggestion} variant="secondary" disabled={isPending}>
+                  {isSuggesting ? <Loader2 className="animate-spin" /> : <Lightbulb />}
+                  Get Suggestion
+                </Button>
                 <Button onClick={handleRunCode} disabled={isPending}>
-                    {isPending ? <Loader2 className="animate-spin" /> : <Play />}
+                    {isEvaluating ? <Loader2 className="animate-spin" /> : <Play />}
                     Run Code
                 </Button>
             </div>
@@ -95,7 +133,7 @@ export function CodeEditor() {
             <h3 className="text-lg font-semibold mb-2 flex-shrink-0">Output</h3>
             <ScrollArea className="flex-1 rounded-md bg-background/80 p-1">
                  <div className="p-3 space-y-4">
-                    {isPending && (
+                    {isEvaluating && (
                         <div className="flex items-center gap-2 text-muted-foreground">
                             <Loader2 className="animate-spin" />
                             <span>Evaluating your code...</span>
@@ -135,7 +173,7 @@ export function CodeEditor() {
                          </Alert>
                         </>
                     )}
-                    {!isPending && !result && (
+                    {!isEvaluating && !result && (
                         <p className="text-muted-foreground text-sm">Click "Run Code" to see the output here.</p>
                     )}
                 </div>
