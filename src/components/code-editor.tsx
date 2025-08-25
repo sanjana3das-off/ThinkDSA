@@ -10,13 +10,35 @@ import { useProblemStatement } from '@/hooks/use-problem-statement';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-const defaultJavaCode = `public class Solution {
+type Language = 'java' | 'python' | 'cpp';
+
+const defaultCode: Record<Language, string> = {
+  java: `public class Solution {
     // Write your solution here
     public static void main(String[] args) {
         // You can test your solution here
     }
-}`;
+}`,
+  python: `# Write your solution here
+def solve():
+    # You can test your solution here
+    pass
+
+if __name__ == "__main__":
+    solve()`,
+  cpp: `#include <iostream>
+
+// Write your solution here
+
+int main() {
+    // You can test your solution here
+    std::cout << "Hello, World!" << std::endl;
+    return 0;
+}`,
+};
+
 
 type EvaluationResult = {
     compilationSuccess: boolean;
@@ -27,12 +49,20 @@ type EvaluationResult = {
 
 
 export function CodeEditor() {
-  const [code, setCode] = useState(defaultJavaCode);
+  const [language, setLanguage] = useState<Language>('java');
+  const [code, setCode] = useState(defaultCode[language]);
   const [result, setResult] = useState<EvaluationResult>(null);
   const [isEvaluating, startEvaluationTransition] = useTransition();
   const [isSuggesting, startSuggestionTransition] = useTransition();
   const { problemStatement } = useProblemStatement();
   const { toast } = useToast();
+
+  const handleLanguageChange = (value: string) => {
+    const newLang = value as Language;
+    setLanguage(newLang);
+    setCode(defaultCode[newLang]);
+    setResult(null);
+  }
 
   const handleRunCode = () => {
     if (!problemStatement) {
@@ -48,7 +78,8 @@ export function CodeEditor() {
     startEvaluationTransition(async () => {
       const { result: evalResult, error } = await evaluateCodeAction({
         problemStatement,
-        javaCode: code,
+        code: code,
+        language: language,
       });
 
       if (error) {
@@ -77,7 +108,8 @@ export function CodeEditor() {
     startSuggestionTransition(async () => {
       const { suggestion, error } = await getSuggestionAction({
         problemStatement,
-        javaCode: code,
+        code: code,
+        language: language,
       });
 
       if (error) {
@@ -96,7 +128,7 @@ export function CodeEditor() {
   };
 
   const handleReset = () => {
-    setCode(defaultJavaCode);
+    setCode(defaultCode[language]);
     setResult(null);
   };
   
@@ -104,8 +136,18 @@ export function CodeEditor() {
 
   return (
     <Card className="w-full flex flex-col shadow-2xl bg-card/80 backdrop-blur-sm border-primary/20 overflow-hidden">
-      <CardHeader className="flex-shrink-0">
-        <CardTitle>Code Your Solution (Java)</CardTitle>
+      <CardHeader className="flex-shrink-0 flex-row items-center justify-between">
+        <CardTitle>Code Your Solution</CardTitle>
+        <Select onValueChange={handleLanguageChange} defaultValue={language} disabled={isPending}>
+            <SelectTrigger className="w-[120px]">
+                <SelectValue placeholder="Language" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="java">Java</SelectItem>
+                <SelectItem value="python">Python</SelectItem>
+                <SelectItem value="cpp">C++</SelectItem>
+            </SelectContent>
+        </Select>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col p-2 sm:p-4 md:p-6 h-0 gap-4">
         <div className="flex-1 flex flex-col min-h-0">
@@ -113,7 +155,7 @@ export function CodeEditor() {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               className="flex-1 w-full h-full font-code text-base resize-none bg-background/80 focus:ring-accent"
-              placeholder="Enter your Java code here..."
+              placeholder={`Enter your ${language} code here...`}
               disabled={isPending}
             />
             <div className="mt-4 flex justify-end gap-2">

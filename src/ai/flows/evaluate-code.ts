@@ -1,8 +1,8 @@
 'use server';
 /**
- * @fileOverview An AI agent for evaluating Java code solutions.
+ * @fileOverview An AI agent for evaluating code solutions.
  *
- * - evaluateCode - A function that evaluates a user's Java code against a problem statement.
+ * - evaluateCode - A function that evaluates a user's code against a problem statement.
  * - EvaluateCodeInput - The input type for the evaluateCode function.
  * - EvaluateCodeOutput - The return type for the evaluateCode function.
  */
@@ -12,7 +12,8 @@ import {z} from 'genkit';
 
 const EvaluateCodeInputSchema = z.object({
   problemStatement: z.string().describe('The DSA problem statement.'),
-  javaCode: z.string().describe('The Java code solution provided by the user.'),
+  code: z.string().describe('The code solution provided by the user.'),
+  language: z.string().describe('The programming language of the code (e.g., "java", "python", "cpp").'),
 });
 export type EvaluateCodeInput = z.infer<typeof EvaluateCodeInputSchema>;
 
@@ -34,20 +35,20 @@ const prompt = ai.definePrompt({
   name: 'evaluateCodePrompt',
   input: {schema: EvaluateCodeInputSchema},
   output: {schema: EvaluateCodeOutputSchema},
-  prompt: `You are an expert Java developer and code reviewer. Your task is to evaluate a user's Java code for a given problem statement.
+  prompt: `You are an expert {{language}} developer and code reviewer. Your task is to evaluate a user's {{language}} code for a given problem statement.
 
 Problem Statement:
 {{{problemStatement}}}
 
-User's Java Code:
-\`\`\`java
-{{{javaCode}}}
+User's {{language}} Code:
+\`\`\`{{language}}
+{{{code}}}
 \`\`\`
 
 Please perform the following steps:
 1.  Analyze the code for any syntax errors that would prevent compilation. Set 'compilationSuccess' accordingly. If there are errors, describe them in 'compilationErrors'.
-2.  If the code is valid, simulate its execution based on the problem statement. If the main method has test cases, use them. If not, create some reasonable test cases. Describe the result in the 'output' field.
-3.  Provide constructive feedback on the solution in the 'feedback' field. Comment on its correctness, efficiency (Big O notation if applicable), and adherence to Java best practices.
+2.  If the code is valid, simulate its execution based on the problem statement. If the main method/function has test cases, use them. If not, create some reasonable test cases. Describe the result in the 'output' field.
+3.  Provide constructive feedback on the solution in the 'feedback' field. Comment on its correctness, efficiency (Big O notation if applicable), and adherence to {{language}} best practices.
 `,
 });
 

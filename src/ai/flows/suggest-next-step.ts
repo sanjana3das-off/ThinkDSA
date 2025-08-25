@@ -12,7 +12,8 @@ import {z} from 'genkit';
 
 const SuggestNextStepInputSchema = z.object({
   problemStatement: z.string().describe('The DSA problem statement.'),
-  javaCode: z.string().describe('The current Java code solution provided by the user.'),
+  code: z.string().describe('The current code solution provided by the user.'),
+  language: z.string().describe('The programming language of the code.'),
 });
 export type SuggestNextStepInput = z.infer<typeof SuggestNextStepInputSchema>;
 
@@ -31,16 +32,16 @@ const prompt = ai.definePrompt({
   name: 'suggestNextStepPrompt',
   input: {schema: SuggestNextStepInputSchema},
   output: {schema: SuggestNextStepOutputSchema},
-  prompt: `You are an expert Java programming tutor. Your task is to analyze a user's current Java code for a given problem statement and suggest the very next logical step they should take.
+  prompt: `You are an expert {{language}} programming tutor. Your task is to analyze a user's current {{language}} code for a given problem statement and suggest the very next logical step they should take.
 
 Your suggestion should be a small, guiding hint, not a large chunk of code or the full solution. Guide the user one step at a time.
 
 Problem Statement:
 {{{problemStatement}}}
 
-User's current Java Code:
-\`\`\`java
-{{{javaCode}}}
+User's current {{language}} Code:
+\`\`\`{{language}}
+{{{code}}}
 \`\`\`
 
 Based on the code, what is the immediate next step the user should focus on?`,
