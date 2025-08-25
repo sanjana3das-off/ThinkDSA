@@ -8,6 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { getHintAction } from '@/app/actions';
 import { ChatMessage, type MessageRole } from '@/components/chat-message';
+import { useProblemStatement } from '@/hooks/use-problem-statement';
 
 type Message = {
   id: number;
@@ -22,11 +23,11 @@ type ConversationEntry = {
 };
 
 export function ChatInterface() {
+  const { problemStatement, setProblemStatement } = useProblemStatement();
   const [messages, setMessages] = useState<Message[]>([
     { id: 1, role: 'assistant', content: "Hello! I am your DSA Wisdom Guide. Please provide a DSA problem statement to begin." },
   ]);
   const [input, setInput] = useState('');
-  const [problemStatement, setProblemStatement] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
